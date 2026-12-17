@@ -19,13 +19,29 @@ export const twLogicalClasses = [
   { physical: "scroll-mr-", /* */ logical: "scroll-me-" },
   { physical: "scroll-pl-", /* */ logical: "scroll-ps-" },
   { physical: "scroll-pr-", /* */ logical: "scroll-pe-" },
+  // Utilities that are valid without a value (e.g. `border-l` = 1px, `rounded-l` = default radius).
+  // They must match the whole class so `border-lime-500` or `border-red-500` are not reported.
+  { physical: "border-l", /*   */ logical: "border-s", exact: true },
+  { physical: "border-r", /*   */ logical: "border-e", exact: true },
+  { physical: "rounded-l", /*  */ logical: "rounded-s", exact: true },
+  { physical: "rounded-r", /*  */ logical: "rounded-e", exact: true },
+  { physical: "rounded-tl", /* */ logical: "rounded-ss", exact: true },
+  { physical: "rounded-tr", /* */ logical: "rounded-se", exact: true },
+  { physical: "rounded-bl", /* */ logical: "rounded-es", exact: true },
+  { physical: "rounded-br", /* */ logical: "rounded-ee", exact: true },
 ] satisfies {
   physical: string;
   logical: string;
   if?: (className: string) => boolean;
+  exact?: boolean;
 }[];
 
-export function tailwindClassCases(cls: string) {
+export function tailwindClassCases(cls: string, exact = false) {
+  if (exact) {
+    // Optional variants, the Tailwind v3 `!` prefix or the Tailwind v4 `!` suffix.
+    return [new RegExp(`^(.+:)?!?${cls}!?$`)];
+  }
+
   return [
     new RegExp(`^${cls}.*`),
     new RegExp(`^!${cls}.*`),
@@ -48,11 +64,13 @@ function getAllCases(
     if (!shouldValidate) return [];
 
     const { physical, logical } = cls;
-    return tailwindClassCases(physical).map((regex) => {
+    const exact = "exact" in cls && cls.exact === true;
+    return tailwindClassCases(physical, exact).map((regex) => {
       return {
         regex,
         physical,
         logical,
+        exact,
       };
     });
   });
@@ -69,7 +87,12 @@ export function parseForPhysicalClasses(
   return classes.map((cls) => {
     const isInvalid = allCases.some(({ regex }) => regex.test(cls));
     const valid = allCases.reduce(
-      (acc, { physical, logical }) => acc.replace(physical, logical),
+      (acc, { physical, logical, exact, regex }) => {
+        // Exact utilities are only replaced when the whole class matches,
+        // so `border-r` never rewrites part of `border-red-500`.
+        if (exact && !regex.test(acc)) return acc;
+        return acc.replace(physical, logical);
+      },
       cls
     );
 
