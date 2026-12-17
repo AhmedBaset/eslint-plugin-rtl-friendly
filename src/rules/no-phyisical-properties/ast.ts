@@ -91,11 +91,14 @@ function extractTokensFromExpression(
     );
   }
 
+  // A TemplateElement's range includes its delimiters (the backtick, `${` or `}`).
+  // The fix replaces that whole range, so use its source text instead of the
+  // raw value wrapped in backticks, which would drop `${` and `}`.
   if (is(exp, "TemplateLiteral")) {
     return format(
       exp.quasis,
       (q) => q.value.cooked,
-      (q) => `\`${q.value.raw}\``,
+      (q) => ctx.sourceCode.getText(q),
       isIdentifier ? IDENTIFIER_USED : NO_PHYSICAL_CLASSESS
     );
   }
@@ -104,7 +107,7 @@ function extractTokensFromExpression(
     return format(
       exp,
       exp.value.cooked,
-      `\`${exp.value.raw}\``,
+      () => ctx.sourceCode.getText(exp),
       isIdentifier ? IDENTIFIER_USED : NO_PHYSICAL_CLASSESS
     );
   }

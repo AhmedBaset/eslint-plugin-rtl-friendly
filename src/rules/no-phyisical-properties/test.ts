@@ -242,11 +242,106 @@ vitest.describe(RULE_NAME, () => {
         errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
       },
       {
-        name: "TaggedTemplate tw`...` with ${...} inside (Not Supported)",
+        name: "TaggedTemplate tw`...` with ${...} inside",
         code: "<div className={tw`pl-1 ${'text-left'}`} />", // ${...} within TaggedTemplate
         output: "<div className={tw`ps-1 ${'text-left'}`} />",
         errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
-        skip: true,
+      },
+      {
+        name: "template literal with an expression after the classes",
+        code: "<div className={`pl-2 ${active}`} />",
+        output: "<div className={`ps-2 ${active}`} />",
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "template literal with an expression before the classes",
+        code: "<div className={`${active} pl-2`} />",
+        output: "<div className={`${active} ps-2`} />",
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "template literal with classes between and around expressions",
+        code: "<div className={`ml-2 ${a ? 'x' : 'y'} mr-2 ${b} text-left`} />",
+        output:
+          "<div className={`ms-2 ${a ? 'x' : 'y'} me-2 ${b} text-start`} />",
+        errors: [
+          { messageId: NO_PHYSICAL_CLASSESS },
+          { messageId: NO_PHYSICAL_CLASSESS },
+          { messageId: NO_PHYSICAL_CLASSESS },
+        ],
+      },
+      {
+        name: "template literal with expressions inside cn(...)",
+        code: "<div className={cn(`pl-2 ${size}`, 'mr-2')} />",
+        output: "<div className={cn(`ps-2 ${size}`, 'me-2')} />",
+        errors: [
+          { messageId: NO_PHYSICAL_CLASSESS },
+          { messageId: NO_PHYSICAL_CLASSESS },
+        ],
+      },
+      {
+        // Escaped classes can't be fixed in place, but the template must not be broken.
+        name: "should not break a template literal with escaped classes",
+        code: "<div className={`pl-2\\tmr-2 ${x}`} />",
+        output: null,
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "template literal with CRLF line breaks",
+        code: "<div className={`ml-4\r\nmr-2`} />",
+        output: "<div className={`ms-4\r\nme-2`} />",
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "template literal with CRLF line breaks and an expression",
+        code: "<div className={`ml-4\r\n${active} mr-2`} />",
+        output: "<div className={`ms-4\r\n${active} me-2`} />",
+        errors: [
+          { messageId: NO_PHYSICAL_CLASSESS },
+          { messageId: NO_PHYSICAL_CLASSESS },
+        ],
+      },
+      {
+        name: "TaggedTemplate tw`...` with CRLF line breaks",
+        code: "<div className={tw`ml-4\r\nmr-2`} />",
+        output: "<div className={tw`ms-4\r\nme-2`} />",
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "template literal with mixed CRLF and LF line breaks",
+        code: "<div className={`ml-4\r\nmr-2\npl-3`} />",
+        output: "<div className={`ms-4\r\nme-2\nps-3`} />",
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "template literal with CR line breaks",
+        code: "<div className={`ml-4\rmr-2`} />",
+        output: "<div className={`ms-4\rme-2`} />",
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "template literal with mixed line breaks and an expression",
+        code: "<div className={`ml-4\rmr-2\r\npl-3\n${active} pr-1`} />",
+        output: "<div className={`ms-4\rme-2\r\nps-3\n${active} pe-1`} />",
+        errors: [
+          { messageId: NO_PHYSICAL_CLASSESS },
+          { messageId: NO_PHYSICAL_CLASSESS },
+        ],
+      },
+      {
+        name: "TaggedTemplate tw`...` with mixed line breaks",
+        code: "<div className={tw`ml-4\rmr-2\npl-3`} />",
+        output: "<div className={tw`ms-4\rme-2\nps-3`} />",
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "multi-line template literal with an expression",
+        code: "<div className={`\n  pl-2\n  ${active}\n  mr-2\n`} />",
+        output: "<div className={`\n  ps-2\n  ${active}\n  me-2\n`} />",
+        errors: [
+          { messageId: NO_PHYSICAL_CLASSESS },
+          { messageId: NO_PHYSICAL_CLASSESS },
+        ],
       },
     ],
   });
