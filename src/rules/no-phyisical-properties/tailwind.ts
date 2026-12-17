@@ -76,6 +76,42 @@ function getAllCases(
   });
 }
 
+/**
+ * Splits `md:group-[.ml-2]:!ml-2` into `md:group-[.ml-2]:` and `!ml-2`.
+ * Colons inside brackets or parentheses (`supports-[display:flex]:`) belong to the variant.
+ */
+function splitVariants(cls: string): [variants: string, utility: string] {
+  let depth = 0;
+  for (let i = cls.length - 1; i >= 0; i--) {
+    const char = cls[i];
+    if (char === "]" || char === ")") depth++;
+    else if (char === "[" || char === "(") depth--;
+    else if (char === ":" && depth === 0) {
+      return [cls.slice(0, i + 1), cls.slice(i + 1)];
+    }
+  }
+  return ["", cls];
+}
+
+function fixClass(cls: string, allCases: ReturnType<typeof getAllCases>) {
+  if (!allCases.some(({ regex }) => regex.test(cls))) return cls;
+
+  // Only the utility is rewritten. Variants can contain class names
+  // (`group-[.rounded-lg]:`, `[&_.ml-2]:`) that must stay as they are.
+  const [variants, utility] = splitVariants(cls);
+  const fixedUtility = allCases.reduce(
+    (acc, { physical, logical, exact, regex }) => {
+      // Exact utilities are only replaced when the whole class matches,
+      // so `border-r` never rewrites part of `border-red-500`.
+      if (exact && !regex.test(acc)) return acc;
+      return acc.replace(physical, logical);
+    },
+    utility
+  );
+
+  return variants + fixedUtility;
+}
+
 export function parseForPhysicalClasses(
   className: string,
   allowPhysicalInsetWithAbsolute: boolean
@@ -85,21 +121,17 @@ export function parseForPhysicalClasses(
   const classes = className.split(" ");
 
   return classes.map((cls) => {
-    const isInvalid = allCases.some(({ regex }) => regex.test(cls));
-    const valid = allCases.reduce(
-      (acc, { physical, logical, exact, regex }) => {
-        // Exact utilities are only replaced when the whole class matches,
-        // so `border-r` never rewrites part of `border-red-500`.
-        if (exact && !regex.test(acc)) return acc;
-        return acc.replace(physical, logical);
-      },
-      cls
-    );
+    // A token can still hold several classes separated by tabs or newlines.
+    const valid = cls
+      .split(/(\s+)/)
+      .map((part) => (part.trim() === "" ? part : fixClass(part, allCases)))
+      .join("");
+    const isInvalid = valid !== cls;
 
     return {
       isInvalid,
       original: cls,
-      valid: isInvalid ? valid : cls,
+      valid,
     };
   });
 

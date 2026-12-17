@@ -601,6 +601,19 @@ vitest.describe(RULE_NAME, () => {
         ],
       },
       {
+        name: "should not rewrite class names inside variants",
+        code: `<div className="group-[.rounded-lg]:rounded-l has-[.border-red-500]:border-r [&_.border-r]:border-r [&_.ml-2]:ml-2 supports-[display:flex]:border-l">text</div>`,
+        output: `<div className="group-[.rounded-lg]:rounded-s has-[.border-red-500]:border-e [&_.border-r]:border-e [&_.ml-2]:ms-2 supports-[display:flex]:border-s">text</div>`,
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "should report bare physical classes separated by tabs or newlines",
+        code: "<div className={`border-l\tborder-r\n  rounded-tl`}>text</div>",
+        output:
+          "<div className={`border-s\tborder-e\n  rounded-ss`}>text</div>",
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
         name: "should report physical properties with the Tailwind v4 important suffix and fix them",
         code: `<div className="pl-2! md:mr-4! border-l-2!">text</div>`,
         output: `<div className="ps-2! md:me-4! border-s-2!">text</div>`,
