@@ -514,6 +514,14 @@ vitest.describe(RULE_NAME, () => {
         name: "should work well with : in the modifier",
         code: '<div className="group-[:nth-of-type(3)_&]:ps-4"></div>',
       },
+      {
+        name: "should not report bare logical border and radius utilities",
+        code: `<div className="border-s border-e rounded-s rounded-e rounded-ss rounded-se rounded-es rounded-ee">text</div>`,
+      },
+      {
+        name: "should not report classes that only start like a bare physical utility",
+        code: `<div className="border-lime-500 border-red-500 border-lg border-x rounded-lg rounded-b rounded-t rounded-full">text</div>`,
+      },
     ],
     invalid: [
       {
@@ -553,6 +561,62 @@ vitest.describe(RULE_NAME, () => {
         name: "should report if physical border radius properties are used and fix them",
         code: `<div className="rounded-l-1 rounded-r-2 rounded-tl-1 rounded-tr-1 rounded-bl-1 rounded-br-1">text</div>`,
         output: `<div className="rounded-s-1 rounded-e-2 rounded-ss-1 rounded-se-1 rounded-es-1 rounded-ee-1">text</div>`,
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "should report bare physical border properties (no value) and fix them",
+        code: `<div className="border-l border-r">text</div>`,
+        output: `<div className="border-s border-e">text</div>`,
+        errors: [
+          {
+            messageId: NO_PHYSICAL_CLASSESS,
+            data: { invalid: "border-l border-r", valid: "border-s border-e" },
+          },
+        ],
+      },
+      {
+        name: "should report bare physical border radius properties (no value) and fix them",
+        code: `<div className="rounded-l rounded-r rounded-tl rounded-tr rounded-bl rounded-br">text</div>`,
+        output: `<div className="rounded-s rounded-e rounded-ss rounded-se rounded-es rounded-ee">text</div>`,
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "should report bare physical properties with modifiers and the important flag (v3 prefix and v4 suffix)",
+        code: `<div className="md:border-l hover:!border-r !rounded-l rounded-r! data-[state=open]:rounded-tl dark:md:rounded-br!">text</div>`,
+        output: `<div className="md:border-s hover:!border-e !rounded-s rounded-e! data-[state=open]:rounded-ss dark:md:rounded-ee!">text</div>`,
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "should only fix the bare physical class and keep similar classes",
+        code: `<div className="border-l border-lime-500 rounded-r rounded-lg">text</div>`,
+        output: `<div className="border-s border-lime-500 rounded-e rounded-lg">text</div>`,
+        errors: [
+          {
+            messageId: NO_PHYSICAL_CLASSESS,
+            data: {
+              invalid: "border-l rounded-r",
+              valid: "border-s rounded-e",
+            },
+          },
+        ],
+      },
+      {
+        name: "should not rewrite class names inside variants",
+        code: `<div className="group-[.rounded-lg]:rounded-l has-[.border-red-500]:border-r [&_.border-r]:border-r [&_.ml-2]:ml-2 supports-[display:flex]:border-l">text</div>`,
+        output: `<div className="group-[.rounded-lg]:rounded-s has-[.border-red-500]:border-e [&_.border-r]:border-e [&_.ml-2]:ms-2 supports-[display:flex]:border-s">text</div>`,
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "should report bare physical classes separated by tabs or newlines",
+        code: "<div className={`border-l\tborder-r\n  rounded-tl`}>text</div>",
+        output:
+          "<div className={`border-s\tborder-e\n  rounded-ss`}>text</div>",
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "should report physical properties with the Tailwind v4 important suffix and fix them",
+        code: `<div className="pl-2! md:mr-4! border-l-2!">text</div>`,
+        output: `<div className="ps-2! md:me-4! border-s-2!">text</div>`,
         errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
       },
       {
