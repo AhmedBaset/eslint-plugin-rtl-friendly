@@ -147,15 +147,16 @@ function report({
       end: token?.loc?.end,
     },
     fix: (fixer) => {
-      return fixer.replaceText(
-        token,
-        token
-          ?.getRaw()
-          ?.replace(
-            parsed.map((p) => p.original).join(" "),
-            parsed.map((p) => p.valid).join(" ")
-          )
-      );
+      const raw = token?.getRaw();
+      if (!raw) return null;
+      let original = parsed.map((p) => p.original).join(" ");
+      let valid = parsed.map((p) => p.valid).join(" ");
+      // Template values turn CRLF into LF, but the source text keeps CRLF.
+      if (!raw.includes(original) && raw.includes("\r\n")) {
+        original = original.replaceAll("\n", "\r\n");
+        valid = valid.replaceAll("\n", "\r\n");
+      }
+      return fixer.replaceText(token, raw.replace(original, valid));
     },
   });
 }
