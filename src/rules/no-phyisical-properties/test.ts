@@ -308,6 +308,33 @@ vitest.describe(RULE_NAME, () => {
         errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
       },
       {
+        name: "template literal with mixed CRLF and LF line breaks",
+        code: "<div className={`ml-4\r\nmr-2\npl-3`} />",
+        output: "<div className={`ms-4\r\nme-2\nps-3`} />",
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "template literal with CR line breaks",
+        code: "<div className={`ml-4\rmr-2`} />",
+        output: "<div className={`ms-4\rme-2`} />",
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
+        name: "template literal with mixed line breaks and an expression",
+        code: "<div className={`ml-4\rmr-2\r\npl-3\n${active} pr-1`} />",
+        output: "<div className={`ms-4\rme-2\r\nps-3\n${active} pe-1`} />",
+        errors: [
+          { messageId: NO_PHYSICAL_CLASSESS },
+          { messageId: NO_PHYSICAL_CLASSESS },
+        ],
+      },
+      {
+        name: "TaggedTemplate tw`...` with mixed line breaks",
+        code: "<div className={tw`ml-4\rmr-2\npl-3`} />",
+        output: "<div className={tw`ms-4\rme-2\nps-3`} />",
+        errors: [{ messageId: NO_PHYSICAL_CLASSESS }],
+      },
+      {
         name: "multi-line template literal with an expression",
         code: "<div className={`\n  pl-2\n  ${active}\n  mr-2\n`} />",
         output: "<div className={`\n  ps-2\n  ${active}\n  me-2\n`} />",

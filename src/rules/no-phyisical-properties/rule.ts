@@ -149,14 +149,34 @@ function report({
     fix: (fixer) => {
       const raw = token?.getRaw();
       if (!raw) return null;
-      let original = parsed.map((p) => p.original).join(" ");
-      let valid = parsed.map((p) => p.valid).join(" ");
-      // Template values turn CRLF into LF, but the source text keeps CRLF.
-      if (!raw.includes(original) && raw.includes("\r\n")) {
-        original = original.replaceAll("\n", "\r\n");
-        valid = valid.replaceAll("\n", "\r\n");
+      const original = parsed.map((p) => p.original).join(" ");
+      const valid = parsed.map((p) => p.valid).join(" ");
+      if (raw.includes(original)) {
+        return fixer.replaceText(token, raw.replace(original, valid));
       }
-      return fixer.replaceText(token, raw.replace(original, valid));
+      // Template values turn CRLF and CR into LF, but the source text keeps
+      // them, so match each line break as it is written in the source.
+      const originalLines = original.split("\n");
+      const validLines = valid.split("\n");
+      if (originalLines.length !== validLines.length) return null;
+      const pattern = new RegExp(
+        originalLines.map(escapeRegExp).join("(\\r\\n|\\r|\\n)")
+      );
+      return fixer.replaceText(
+        token,
+        raw.replace(pattern, (...match: string[]) =>
+          validLines
+            .map(
+              (line, i) =>
+                line + (i < validLines.length - 1 ? match[i + 1] : "")
+            )
+            .join("")
+        )
+      );
     },
   });
+}
+
+function escapeRegExp(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
